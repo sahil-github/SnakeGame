@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>OrangeBits Ke Saap</title>
+ 
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+}
+ 
+body {
+    background: #111;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+}
+ 
+.header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+}
+ 
+.logo {
+    width: 50px;
+    height: 50px;
+}
+ 
+h1 {
+    color: orange;
+    margin: 0;
+    font-size: 20px;
+}
+ 
+#score {
+    margin: 5px;
+    font-size: 18px;
+}
+ 
+#gameCanvas {
+    background: #000;
+    border: 4px solid orange;
+    margin: 10px;
+}
+ 
+#gameOver {
+    display: none;
+    color: red;
+    font-size: 20px;
+    margin-top: 5px;
+}
+ 
+button {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    padding: 8px 16px;
+    border: none;
+    background: orange;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+}
+</style>
+</head>
+ 
+<body>
+ 
+<div class="header">
+<!-- ✅ FIXED PATH -->
+<img src="hotel-bg real.JPG" class="logo">
+<h1>OrangeBits Ke Saap</h1>
+</div>
+ 
+<div id="score">Score: 0</div>
+ 
+<canvas id="gameCanvas"></canvas>
+ 
+<div id="gameOver">Game Over! (Press SPACE to Restart)</div>
+<button onclick="restartGame()">Restart</button>
+ 
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+ 
+const gridSize = 20;
+let tileCount;
+ 
+let snake, velocity, food, score, gameInterval;
+let isGameOver = false; // ✅ added
+ 
+/* ✅ FIXED PATH */
+const foodImg = new Image();
+foodImg.src = "hotel-bg real.JPG";
+ 
+/* ✅ FIXED PATH */
+const snakeImages = [
+    "hotel-bg real.JPG",
+    "hotel-bg real.JPG",
+    "hotel-bg real.JPG"
+];
+ 
+const loadedSnakeImages = snakeImages.map(src => {
+    const img = new Image();
+    img.src = src;
+    return img;
+});
+ 
+function resizeCanvas() {
+    const safeSpace = 180;
+ 
+    canvas.width = window.innerWidth - 20;
+    canvas.height = window.innerHeight - safeSpace;
+ 
+    tileCount = Math.floor(canvas.width / gridSize);
+}
+ 
+window.addEventListener("resize", resizeCanvas);
+ 
+function initGame() {
+    resizeCanvas();
+ 
+    snake = [{ x: 10, y: 10 }];
+    velocity = { x: 1, y: 0 };
+ 
+    food = randomFood();
+    score = 0;
+    isGameOver = false; // ✅ reset
+ 
+    document.getElementById("score").innerText = "Score: " + score;
+    document.getElementById("gameOver").style.display = "none";
+ 
+    if (gameInterval) clearInterval(gameInterval);
+    gameInterval = setInterval(gameLoop,400);
+}
+ 
+function randomFood() {
+    return {
+        x: Math.floor(Math.random() * tileCount),
+        y: Math.floor(Math.random() * (canvas.height / gridSize))
+    };
+}
+ 
+function gameLoop() {
+    const head = {
+        x: snake[0].x + velocity.x,
+        y: snake[0].y + velocity.y
+    };
+ 
+    if (
+        head.x < 0 || head.y < 0 ||
+        head.x >= tileCount || head.y >= (canvas.height / gridSize)
+    ) return gameOver();
+ 
+    for (let part of snake) {
+        if (part.x === head.x && part.y === head.y) {
+            return gameOver();
+        }
+    }
+ 
+    snake.unshift(head);
+ 
+    if (head.x === food.x && head.y === food.y) {
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+        food = randomFood();
+    } else {
+        snake.pop();
+    }
+ 
+    draw();
+}
+ 
+function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+ 
+    snake.forEach((part, index) => {
+        const img = loadedSnakeImages[index % loadedSnakeImages.length];
+ 
+        ctx.drawImage(
+            img,
+            part.x * gridSize + 2,
+            part.y * gridSize + 2,
+            gridSize - 4,
+            gridSize - 4
+        );
+    });
+ 
+    ctx.drawImage(
+        foodImg,
+        food.x * gridSize + 2,
+        food.y * gridSize + 2,
+        gridSize - 4,
+        gridSize - 4
+    );
+}
+ 
+function gameOver() {
+    clearInterval(gameInterval);
+    isGameOver = true; // ✅ set
+    document.getElementById("gameOver").style.display = "block";
+}
+ 
+/* ✅ UPDATED KEY HANDLER */
+document.addEventListener("keydown", (e) => {
+ 
+    // SPACE → restart only after game over
+    if (e.code === "Space") {
+        if (isGameOver) restartGame();
+        return;
+    }
+ 
+    if (isGameOver) return;
+ 
+    switch (e.key) {
+        case "ArrowUp":
+            if (velocity.y === 1) break;
+            velocity = { x: 0, y: -1 };
+            break;
+        case "ArrowDown":
+            if (velocity.y === -1) break;
+            velocity = { x: 0, y: 1 };
+            break;
+        case "ArrowLeft":
+            if (velocity.x === 1) break;
+            velocity = { x: -1, y: 0 };
+            break;
+        case "ArrowRight":
+            if (velocity.x === -1) break;
+            velocity = { x: 1, y: 0 };
+            break;
+    }
+});
+ 
+function restartGame() {
+    initGame();
+}
+ 
+initGame();
+</script>
+ 
+</body>
+</html>
